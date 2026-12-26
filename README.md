@@ -1,9 +1,9 @@
 # which-page-next
 
 Research notes: how a kernel hands out physical memory in 4 KiB pages and takes it back, x86_64.
-Three methods are to be built and compared: a bitmap, a list of free pages, a buddy system.
+Three methods built and compared: a bitmap, a list of free pages, a buddy system.
 
-2026-12-26: bitmap and list are tested and measured, the results are not written up yet. The buddy system is missing.
+2026-12-26: all three are tested and measured on the host. The same in a booted kernel is missing.
 
 ## Questions
 
@@ -24,16 +24,64 @@ Not looked at: more than one CPU, more than one memory node, blocks smaller than
 
 Details and sources: [existing-allocators.md](docs/existing-allocators.md).
 
-## To try
+## From trying
 
-What is asked, the limits, and how it is measured: [plan.md](docs/plan.md).
+- Mixed sizes decide it. For 1 to 512 pages in a row the bitmap looks at every free piece from the lowest one on and takes microseconds. The buddy system takes less than 50 ns, because a list for each size names a block that fits.
+- The buddy system pays with rounding. One page in six that is in use was not asked for, and close to full it refuses more requests than the bitmap.
+- For single pages the list is the fastest and the simplest. It cannot serve anything else.
+- Only the lowest-first order of the bitmap repairs memory after it was nearly full. With half of it freed again, 3 to 4 % of the free pages lie in free 2 MiB blocks for all three. After every page in use was replaced about 8 more times it is 93 % for the bitmap and still 4 % for the other two: they hand out again what was freed last, or what fits best, so the pages in use stay where they are.
+- The first version of the measurement stopped too early to see that.
+- With many small holes the picture changes. The buddy system uses up the small pieces first and keeps the large ones for longer with single pages (at 90 % in use 96 % against 22 %), but with mixed sizes it ends below the bitmap (4 % against 25 %).
+- Freeing is cheap for the bitmap, which only touches its bits. List and buddy system write into the freed page, which is often not in the cache on a large machine.
+- The list writes to every free page at the start. That takes milliseconds instead of microseconds.
+- A list alone cannot tell whether a freed page was handed out. One bit per page tells. The buddy system needs a second one to notice that half a block is freed.
+- Links in free pages can be overwritten by a write after the free. List and buddy system compare a link with the bits before they use it, so a page in use is not handed out again. Not noticed: a link of the buddy system that is changed to name its own block. The blocks behind it are lost.
+
+What was asked, how it was measured and what was decided on the way: [plan.md](docs/plan.md).
+
+## Measurements
+
+Memory map of a virtual machine with 5 GiB, cut to its lowest 2.25 GiB of usable memory. Times in ns: median / 1 % take longer than. Run on the host, in a virtual machine with other work on it. The same measurement done twice differs by up to 20 ns in the medians of the single pages.
+
+Single pages:
+
+| | bitmap | list | buddy system |
+|---|---:|---:|---:|
+| allocate, 50 % in use | 59 / 973 | 17 / 29 | 29 / 46 |
+| allocate, 99 % in use | 91 / 1645 | 17 / 111 | 29 / 144 |
+| free, 50 % in use | 19 / 23 | 41 / 208 | 60 / 229 |
+| free, 99 % in use | 19 / 26 | 117 / 351 | 127 / 356 |
+| free pages in free 2 MiB blocks: 99 % in use, then 50 % | 3.5 % | 3.5 % | 3.6 % |
+| the same after every page in use was replaced about 8 times | 93.4 % | 3.5 % | 3.6 % |
+
+Mixed sizes, 1 to 512 pages, small ones more often. The list serves none of them but the single pages:
+
+| | bitmap | buddy system |
+|---|---:|---:|
+| allocate, 50 % in use | 2657 / 10775 | 47 / 119 |
+| allocate, 99 % in use | 6092 / 20894 | 43 / 175 |
+| free, 50 % in use | 26 / 54 | 65 / 228 |
+| refused, 99 % in use | 336 of 12800 | 899 of 12800 |
+| pages in use that nobody asked for, 50 % in use | 0 | 17 % |
+
+Without requests:
+
+| | bitmap | list | buddy system |
+|---|---:|---:|---:|
+| from the memory map to the first page | 12 µs | 7.4 ms | 23 to 33 µs |
+| bookkeeping per GiB | 34 KiB | 34 KiB | 66 KiB |
+
+All tables, also for 256 MiB and for a map with many holes: [measurements.md](docs/measurements.md).
+
+## Open
+
+- Whether the times hold in a kernel, where large pages map all of the memory.
+- The buddy system could take the lowest block instead of the one freed last. What that costs, and whether it repairs memory as the bitmap does, was not tried.
+- Linux puts a list of single pages per CPU in front of its buddy system. Not tried, only one CPU was looked at.
+- Real programs do not ask at random. The requests here are made up.
 
 ## To repeat
 
 Needs podman and make. `make check` runs the tests, `make measure` prints the tables, `make boot` starts the kernel in QEMU.
-
-## Open
-
-Everything under Questions.
 
 GPL-2.0-or-later.
