@@ -44,7 +44,7 @@ Runs, all from a fixed random seed so that every method gets the same requests:
 
 - A slow and obvious model, one entry per page, runs beside each method: no page is handed out twice, none from outside the usable ranges, and after freeing everything all pages are there again.
 - Mistakes are put in on purpose, one at a time, to see whether the checks notice.
-- At the end the same code runs in a kernel started by the loader of first-light, on the memory map of that machine.
+- At the end the same code runs in a kernel started by the loader of first-light, on the memory map of that machine. `tools/boot.sh` boots it. The map depends on the size of the kernel file, so the methods are compared inside one and the same file.
 
 ## Decided while building
 
