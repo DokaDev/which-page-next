@@ -36,6 +36,7 @@ Details and sources: [existing-allocators.md](docs/existing-allocators.md).
 - The list writes to every free page at the start. That takes milliseconds instead of microseconds.
 - A list alone cannot tell whether a freed page was handed out. One bit per page tells. The buddy system needs a second one to notice that half a block is freed.
 - Links in free pages can be overwritten by a write after the free. List and buddy system compare a link with the bits before they use it, so a page in use is not handed out again. Not noticed: a link of the buddy system that is changed to name its own block. The blocks behind it are lost.
+- 94 single mistakes were put into the buddy system, the shared bookkeeping, the bitmap and the list. The first version of the tests missed 8 of them, all in the buddy system: 6 around the links and the heads of the lists, 1 in the bits behind the last word, 1 in the order at the start. Now all 94 are noticed.
 
 What was asked, how it was measured and what was decided on the way: [plan.md](docs/plan.md).
 

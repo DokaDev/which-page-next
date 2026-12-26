@@ -57,3 +57,8 @@ A request takes about as long as reading the clock. So the same requests are pla
 - One bit per page does not show which pages were handed out together. The bitmap accepts a free of half a range.
 - The list writes to every free page at the start, so all of the memory must be mapped by then. The bitmap touches only its bookkeeping.
 - The link of the list lies in the free page itself. If somebody writes to a free page, it can point anywhere. Before a page is handed out its bit is checked, so a page in use is not handed out again.
+- The largest block of the buddy system has 512 pages, 2 MiB. Each larger size adds a list and one more step to splitting and joining, and only helps requests for more than 512 pages. Those are refused.
+- The buddy system does not store the size of a free block. Free blocks are always joined as far as possible, so one free bit per page shows where each of them starts and ends, and whether a buddy is free as a whole.
+- Its second bit per page says that the page belongs to the same handed out block as the page before. With it a free of half a block, or of two blocks at once, is refused.
+- Its lists are linked in both directions, in the first 16 bytes of each free block. A link is used only if it names a free block of exactly that size and that block links back. Checking that costs a search in the table of ranges for each link.
+- The bookkeeping counts all pages as handed out at the start, and each method frees them itself. The buddy system needs that to join block by block.
