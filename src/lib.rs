@@ -4,6 +4,7 @@
 
 pub mod bitmap;
 mod bookkeeping;
+pub mod buddy;
 pub mod list;
 pub mod memory_map;
 

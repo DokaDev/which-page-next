@@ -2,6 +2,7 @@
 
 mod arena;
 mod bitmap;
+mod buddy;
 mod list;
 mod maps;
 mod memory_map;
@@ -12,6 +13,7 @@ mod wrong;
 
 use which_page_next::PageAllocator;
 use which_page_next::bitmap::Bitmap;
+use which_page_next::buddy::Buddy;
 use which_page_next::list::List;
 
 use model::Promise;
@@ -33,4 +35,12 @@ fn bitmap_agrees_with_the_model() {
 #[test]
 fn list_agrees_with_the_model() {
     on_every_map::<List>(|count, align| ((count, align) == (1, 1)).then_some((1, 1)));
+}
+
+#[test]
+fn buddy_agrees_with_the_model() {
+    on_every_map::<Buddy>(|count, align| {
+        let size = count.max(align).next_power_of_two();
+        (size <= 512).then_some((size, size))
+    });
 }

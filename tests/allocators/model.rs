@@ -12,7 +12,7 @@ use crate::rng::Rng;
 const STEPS: u64 = 4000;
 
 /// Content of all memory at the start, and of a page while it is handed out.
-const UNTOUCHED: u8 = 0xEE;
+pub const UNTOUCHED: u8 = 0xEE;
 const HANDED_OUT: u8 = 0x5A;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -389,14 +389,14 @@ fn mark_free(arena: &Arena, pages: &mut [Page], first: u64, count: u64) {
 }
 
 /// An entry with nothing but page 0 has nothing to add.
-fn can_be_added(entry: &Entry) -> bool {
+pub fn can_be_added(entry: &Entry) -> bool {
     matches!(entry.kind, BOOTLOADER | ACPI) && entry.first + entry.count > 1
 }
 
 /// Memory for the ranges an allocator may touch, and one page before and after them to notice
 /// writes past the ends. It starts behind the largest gap, so that ranges at both ends of the
 /// address space are close together in it.
-fn arena_for(entries: &[Entry]) -> Arena {
+pub fn arena_for(entries: &[Entry]) -> Arena {
     let ranges: Vec<_> = entries
         .iter()
         .filter(|entry| entry.kind == USABLE || can_be_added(entry))

@@ -14,11 +14,16 @@ use memory::{Map, Record};
 use requests::{LEVELS, Request, Run, Work};
 use timing::{Clock, Readings};
 use which_page_next::bitmap::Bitmap;
+use which_page_next::buddy::Buddy;
 use which_page_next::list::List;
 use which_page_next::{AllocError, DirectMap, PAGE_SIZE, PageAllocator, PageRange};
 
 /// One line for each method.
-const METHODS: &[(&str, Measure)] = &[("bitmap", measure::<Bitmap>), ("list", measure::<List>)];
+const METHODS: &[(&str, Measure)] = &[
+    ("bitmap", measure::<Bitmap>),
+    ("list", measure::<List>),
+    ("buddy", measure::<Buddy>),
+];
 
 const RUNS: [(&str, Run); 3] = [
     ("single pages", Run::Single),

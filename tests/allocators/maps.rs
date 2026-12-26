@@ -106,6 +106,12 @@ pub fn all() -> Vec<(String, Vec<Entry>)> {
             "page 0 added later".into(),
             vec![entry(0, 65, BOOTLOADER), entry(65, 400, USABLE)],
         ),
+        (
+            // The first range takes 63 bits and the one behind it, so the second one starts and
+            // ends with a word. The page behind it is a multiple of its size.
+            "last bit at the end of a word".into(),
+            vec![entry(10, 63, USABLE), entry(128, 64, BOOTLOADER)],
+        ),
         ("pc".into(), pc()),
         ("small holes".into(), small_holes()),
         (
