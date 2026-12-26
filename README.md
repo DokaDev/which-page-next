@@ -3,7 +3,7 @@
 Research notes: how a kernel hands out physical memory in 4 KiB pages and takes it back, x86_64.
 Three methods are to be built and compared: a bitmap, a list of free pages, a buddy system.
 
-2026-12-26: reading done, nothing built yet.
+2026-12-26: the bitmap works in tests. List, buddy system and measurements are missing.
 
 ## Questions
 

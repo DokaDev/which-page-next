@@ -6,20 +6,23 @@ The memory map of [first-light](https://github.com/DokaDev/first-light/blob/main
 
 - Page 0 is never handed out. Address 0 is needed as "nothing".
 - Memory has holes. A 5 GiB machine in QEMU reports about 30 ranges.
-- BootloaderReclaimable memory may be added later, when nothing of the loader is needed any more. So ranges must be addable after the start.
+- BootloaderReclaimable and AcpiReclaimable memory may be added later, when nothing in it is needed any more.
+- A map that breaks the rules is refused as a whole. Repairing it could hand out memory that is in use.
 
 ## What each method must offer
 
 | Operation | Meaning |
 |---|---|
 | start | takes the memory map, takes the memory for its own bookkeeping out of it |
-| allocate `n` pages | consecutive pages, start aligned to a given power of two, or "none left" |
-| free `n` pages | the same start and `n` as when they were handed out |
-| add a range | memory that becomes usable later |
+| allocate `n` pages | consecutive pages, start aligned to a given power of two, or "none left". The answer is the range really taken, which is larger if the method rounds up |
+| free a range | the range as it was returned |
+| add a range | a whole entry of the map that becomes usable later. Its bookkeeping is reserved at the start, so adding needs no memory |
 
 Freeing a page that is free, or that was never handed out, must be reported and not change anything.
 
 The list can only serve `n` = 1. That is recorded as a refusal, not worked around.
+
+A list alone cannot tell whether a freed page was handed out, except by walking the whole list. It gets one bit per page for that, the same as the bitmap. xv6 saves the bit and does not notice.
 
 ## Measurements
 
@@ -42,3 +45,9 @@ Runs, all from a fixed random seed so that every method gets the same requests:
 - A slow and obvious model, one entry per page, runs beside each method: no page is handed out twice, none from outside the usable ranges, and after freeing everything all pages are there again.
 - Mistakes are put in on purpose, one at a time, to see whether the checks notice.
 - At the end the same code runs in a kernel started by the loader of first-light, on the memory map of that machine.
+
+## Decided while building
+
+- Holes get no bits. One bitmap from address 0 to the last page is simpler, but costs 32 KiB per GiB of hole. Instead there is a table with 32 bytes per range and a search in it for each request.
+- The bookkeeping is placed at the end of the highest range that is large enough. Low memory stays free for devices and for starting other CPUs.
+- One bit per page does not show which pages were handed out together. The bitmap accepts a free of half a range.
