@@ -15,6 +15,12 @@ pub struct Bitmap {
 }
 
 impl Bitmap {
+    /// Makes pages free that count as handed out.
+    fn release(&mut self, bit: u64, count: u64) {
+        self.book.set_free(bit, count);
+        self.lowest = self.lowest.min(bit);
+    }
+
     /// The first free bit at or after `bit`.
     fn next_free(&self, bit: u64) -> Option<u64> {
         let mut index = (bit / 64) as usize;
@@ -45,8 +51,15 @@ impl Bitmap {
 impl PageAllocator for Bitmap {
     unsafe fn start(map: &MemoryMap, memory: DirectMap) -> Result<Self, StartError> {
         // SAFETY: the same promise.
-        let book = unsafe { Bookkeeping::start(map, memory) }?;
-        Ok(Self { book, lowest: 0 })
+        let book = unsafe { Bookkeeping::start(map, memory, 1) }?;
+        let mut bitmap = Self { book, lowest: 0 };
+        for index in 0..bitmap.book.areas.len() {
+            let area = bitmap.book.areas[index];
+            if area.added {
+                bitmap.release(area.bit, area.pages.count);
+            }
+        }
+        Ok(bitmap)
     }
 
     fn alloc(&mut self, count: u64, align: u64) -> Result<PageRange, AllocError> {
@@ -77,14 +90,14 @@ impl PageAllocator for Bitmap {
     }
 
     unsafe fn free(&mut self, pages: PageRange) -> Result<(), FreeError> {
-        let bit = self.book.take_back(pages)?;
-        self.lowest = self.lowest.min(bit);
+        let bit = self.book.handed_out(pages)?;
+        self.release(bit, pages.count);
         Ok(())
     }
 
     unsafe fn add(&mut self, pages: PageRange) -> Result<(), AddError> {
         let area = self.book.add(pages)?;
-        self.lowest = self.lowest.min(area.bit);
+        self.release(area.bit, area.pages.count);
         Ok(())
     }
 

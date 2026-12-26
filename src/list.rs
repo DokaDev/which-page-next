@@ -22,8 +22,10 @@ pub struct List {
 }
 
 impl List {
-    /// Puts pages that have become free at the front of the list, the lowest one first.
-    fn link(&mut self, pages: PageRange) {
+    /// Makes pages free that count as handed out, and puts them at the front of the list, the
+    /// lowest one first.
+    fn release(&mut self, pages: PageRange, bit: u64) {
+        self.book.set_free(bit, pages.count);
         for page in (pages.first..pages.first + pages.count).rev() {
             // SAFETY: the page is mapped, and while it is free only the allocator uses it.
             unsafe { self.memory.pointer(page).cast::<u64>().write(self.head) };
@@ -35,7 +37,7 @@ impl List {
 impl PageAllocator for List {
     unsafe fn start(map: &MemoryMap, memory: DirectMap) -> Result<Self, StartError> {
         // SAFETY: the same promise.
-        let book = unsafe { Bookkeeping::start(map, memory) }?;
+        let book = unsafe { Bookkeeping::start(map, memory, 1) }?;
         let mut list = Self {
             book,
             memory,
@@ -46,7 +48,7 @@ impl PageAllocator for List {
         for index in (0..list.book.areas.len()).rev() {
             let area = list.book.areas[index];
             if area.added {
-                list.link(area.pages);
+                list.release(area.pages, area.bit);
             }
         }
         Ok(list)
@@ -70,7 +72,7 @@ impl PageAllocator for List {
         let bit = bit.filter(|bit| self.book.is_free(*bit));
         self.book
             .hand_out(bit.expect("a free page was overwritten"), 1);
-        // SAFETY: `link` wrote the number when the page became free.
+        // SAFETY: `release` wrote the number when the page became free.
         self.head = unsafe { self.memory.pointer(first).cast::<u64>().read() };
         Ok(pages)
     }
@@ -79,14 +81,14 @@ impl PageAllocator for List {
         if pages.count != 1 {
             return Err(FreeError);
         }
-        self.book.take_back(pages)?;
-        self.link(pages);
+        let bit = self.book.handed_out(pages)?;
+        self.release(pages, bit);
         Ok(())
     }
 
     unsafe fn add(&mut self, pages: PageRange) -> Result<(), AddError> {
         let area = self.book.add(pages)?;
-        self.link(area.pages);
+        self.release(area.pages, area.bit);
         Ok(())
     }
 

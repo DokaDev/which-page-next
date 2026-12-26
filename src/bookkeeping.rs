@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! What the methods share: the table of areas, one bit per page, and the counts.
+//! What the methods share: the table of areas, one or two bits per page, and the counts.
 //!
 //! Holes get no bits. One bitmap from address 0 to the last page would be simpler, but its size
 //! would depend on the highest address: 32 KiB for each GiB of hole, 512 TiB for a range that ends
@@ -54,6 +54,8 @@ pub fn masks(bit: u64, count: u64) -> impl Iterator<Item = (usize, u64)> {
 pub struct Bookkeeping {
     /// 1 = free. Bits that belong to no page stay 0.
     pub words: &'static mut [u64],
+    /// A second bit for each page if the method asked for it, 0 at the start.
+    pub second: &'static mut [u64],
     /// In address order, without the pages of the bookkeeping.
     pub areas: &'static mut [Area],
     /// Pages that are free.
@@ -65,13 +67,19 @@ pub struct Bookkeeping {
 }
 
 impl Bookkeeping {
-    /// All pages of the Usable ranges are free afterwards, except those taken here.
+    /// All pages of the Usable ranges count as handed out afterwards, except those taken here. The
+    /// method makes them free. `bits_per_page` is 1 or 2.
     ///
     /// # Safety
     /// As for `PageAllocator::start`.
-    pub unsafe fn start(map: &MemoryMap, memory: DirectMap) -> Result<Self, StartError> {
+    pub unsafe fn start(
+        map: &MemoryMap,
+        memory: DirectMap,
+        bits_per_page: usize,
+    ) -> Result<Self, StartError> {
         let mut book = Self {
             words: &mut [],
+            second: &mut [],
             areas: &mut [],
             free: 0,
             total: 0,
@@ -82,7 +90,8 @@ impl Bookkeeping {
         };
         let area_count = areas(map).count();
         let word_count = (last.bit + last.pages.count).div_ceil(64) as usize;
-        let bytes = area_count * size_of::<Area>() + word_count * size_of::<u64>();
+        let all_words = bits_per_page * word_count;
+        let bytes = area_count * size_of::<Area>() + all_words * size_of::<u64>();
         book.pages = (bytes as u64).div_ceil(PAGE_SIZE);
 
         // The end of the highest range that is large enough. Low memory stays free for devices
@@ -103,21 +112,17 @@ impl Bookkeeping {
                 // SAFETY: inside the pages taken above, which the caller leaves to the allocator.
                 unsafe { table.add(len).write(area) };
                 len += 1;
+                book.total += if area.added { area.pages.count } else { 0 };
             }
         }
         // SAFETY: the table has room for `area_count` entries, the words follow it. Both are
         // written before they are read, and nobody else uses these pages.
         unsafe {
             let words = table.add(area_count).cast::<u64>();
-            words.write_bytes(0, word_count);
-            book.words = slice::from_raw_parts_mut(words, word_count);
+            words.write_bytes(0, all_words);
+            let words = slice::from_raw_parts_mut(words, all_words);
+            (book.words, book.second) = words.split_at_mut(word_count);
             book.areas = slice::from_raw_parts_mut(table, len);
-        }
-
-        for index in 0..len {
-            if book.areas[index].added {
-                book.open(index);
-            }
         }
         Ok(book)
     }
@@ -149,7 +154,8 @@ impl Bookkeeping {
         self.words[(bit / 64) as usize] >> (bit % 64) & 1 != 0
     }
 
-    fn set_free(&mut self, bit: u64, count: u64) {
+    /// Marks handed out pages as free.
+    pub fn set_free(&mut self, bit: u64, count: u64) {
         for (index, mask) in masks(bit, count) {
             self.words[index] |= mask;
         }
@@ -164,8 +170,8 @@ impl Bookkeeping {
         self.free -= count;
     }
 
-    /// Marks pages as free if all of them are handed out. Returns the bit of the first one.
-    pub fn take_back(&mut self, pages: PageRange) -> Result<u64, FreeError> {
+    /// The bit of the first page, if all the pages are handed out.
+    pub fn handed_out(&self, pages: PageRange) -> Result<u64, FreeError> {
         if pages.count == 0 {
             return Err(FreeError);
         }
@@ -173,28 +179,20 @@ impl Bookkeeping {
         if masks(bit, pages.count).any(|(index, mask)| self.words[index] & mask != 0) {
             return Err(FreeError);
         }
-        self.set_free(bit, pages.count);
         Ok(bit)
     }
 
-    /// Makes all pages of an area free for the first time.
-    fn open(&mut self, index: usize) -> Area {
-        let area = &mut self.areas[index];
-        area.added = true;
-        let area = *area;
-        self.set_free(area.bit, area.pages.count);
-        self.total += area.pages.count;
-        area
-    }
-
-    /// Makes the pages of a range free that can be added and was not added yet.
+    /// Adds a range that can be added and was not added yet. Its pages count as handed out
+    /// afterwards.
     pub fn add(&mut self, pages: PageRange) -> Result<Area, AddError> {
         let pages = pages.without_page_zero().ok_or(AddError)?;
-        let index = self
+        let area = self
             .areas
-            .iter()
-            .position(|area| !area.added && area.pages == pages)
+            .iter_mut()
+            .find(|area| !area.added && area.pages == pages)
             .ok_or(AddError)?;
-        Ok(self.open(index))
+        area.added = true;
+        self.total += area.pages.count;
+        Ok(*area)
     }
 }
