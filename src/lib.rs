@@ -3,6 +3,7 @@
 #![no_std]
 
 pub mod bitmap;
+mod bookkeeping;
 pub mod memory_map;
 
 use memory_map::MemoryMap;
@@ -57,7 +58,7 @@ pub enum AllocError {
     BadRequest,
 }
 
-/// At least one of the pages is not handed out.
+/// At least one of the pages is not handed out, or the method never hands out such a range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FreeError;
 
