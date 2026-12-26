@@ -2,6 +2,8 @@
 //! The requests, made from a fixed seed before anything is timed. They do not depend on the
 //! answers of an allocator, so every method gets the same ones.
 
+use alloc::vec::Vec;
+
 /// Pages in use, in percent of the Usable pages of the map. The second 50 shows what the time at
 /// 99 % left behind.
 pub const LEVELS: [u64; 5] = [10, 50, 90, 99, 50];
@@ -20,6 +22,12 @@ pub enum Run {
     Mixed,
     Short,
 }
+
+pub const RUNS: [(&str, Run); 3] = [
+    ("single pages", Run::Single),
+    ("mixed sizes", Run::Mixed),
+    ("short lifetimes", Run::Short),
+];
 
 #[derive(Clone, Copy)]
 pub struct Request {

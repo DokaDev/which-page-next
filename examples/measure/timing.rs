@@ -8,11 +8,11 @@
 //! request and subtracted. Read after it, it would include writes of the request that are still on
 //! their way to memory.
 
-use std::arch::x86_64::{__rdtscp, _mm_lfence, _mm_mfence, _rdtsc};
-use std::time::{Duration, Instant};
+use alloc::vec::Vec;
+use core::arch::asm;
 
 pub struct Clock {
-    ticks_per_ns: f64,
+    pub ticks_per_ns: f64,
 }
 
 /// The readings of one round, in ticks.
@@ -22,27 +22,28 @@ pub struct Readings {
     clock: Vec<u32>,
 }
 
-/// The fences keep the CPU from moving work across the readings.
+/// The fences keep the CPU from moving work across the readings. They are assembly because the
+/// functions for them are not inlined for a target without SSE, such as a kernel.
 #[inline(always)]
-fn begin() -> u64 {
+pub fn begin() -> u64 {
+    let (low, high): (u32, u32);
     // SAFETY: every x86_64 CPU has these instructions, and they touch no memory.
     unsafe {
-        _mm_lfence();
-        let ticks = _rdtsc();
-        _mm_lfence();
-        ticks
+        asm!("lfence", "rdtsc", "lfence", out("eax") low, out("edx") high,
+            options(nostack, preserves_flags));
     }
+    u64::from(high) << 32 | u64::from(low)
 }
 
 #[inline(always)]
-fn end() -> u64 {
-    let mut cpu = 0;
-    // SAFETY: as above; the number of the CPU is written to a local variable.
+pub fn end() -> u64 {
+    let (low, high): (u32, u32);
+    // SAFETY: as above. The number of the CPU goes to ecx.
     unsafe {
-        let ticks = __rdtscp(&mut cpu);
-        _mm_lfence();
-        ticks
+        asm!("rdtscp", "lfence", out("eax") low, out("edx") high, out("ecx") _,
+            options(nostack, preserves_flags));
     }
+    u64::from(high) << 32 | u64::from(low)
 }
 
 impl Readings {
@@ -50,7 +51,7 @@ impl Readings {
     pub fn time<T>(&mut self, request: impl FnOnce() -> T) -> T {
         // Writes of earlier requests may still be on their way to memory.
         // SAFETY: as for the other fences.
-        unsafe { _mm_mfence() };
+        unsafe { asm!("mfence", options(nostack, preserves_flags)) };
         let start = begin();
         let clock = end() - start;
         let start = begin();
@@ -67,12 +68,8 @@ impl Readings {
 }
 
 impl Clock {
-    pub fn new() -> Self {
-        let (wall, ticks) = (Instant::now(), begin());
-        while wall.elapsed() < Duration::from_millis(200) {}
-        Self {
-            ticks_per_ns: (end() - ticks) as f64 / wall.elapsed().as_nanos() as f64,
-        }
+    pub fn nanoseconds(&self, ticks: u64) -> f64 {
+        ticks as f64 / self.ticks_per_ns
     }
 
     /// Nanoseconds for each request. Other work on the machine only adds time, so the slower half
