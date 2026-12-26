@@ -20,9 +20,9 @@ The memory map of [first-light](https://github.com/DokaDev/first-light/blob/main
 
 Freeing a page that is free, or that was never handed out, must be reported and not change anything.
 
-The list can only serve `n` = 1. That is recorded as a refusal, not worked around.
+The list can only serve `n` = 1 without an alignment. That is recorded as a refusal, not worked around: to find an aligned page it would have to read one page of memory per step.
 
-A list alone cannot tell whether a freed page was handed out, except by walking the whole list. It gets one bit per page for that, the same as the bitmap. xv6 saves the bit and does not notice.
+A list alone cannot tell whether a freed page was handed out, except by walking the whole list. It gets one bit per page for that, the same as the bitmap. xv6 does without the bit and does not notice.
 
 ## Measurements
 
@@ -32,13 +32,17 @@ A list alone cannot tell whether a freed page was handed out, except by walking 
 | Time to start | from the memory map to the first page |
 | Bookkeeping | bytes per GiB |
 | Lost to rounding | pages handed out minus pages asked for |
-| Free memory in one piece | share of the free pages that lies in free, aligned 2 MiB blocks, after a long run |
+| Free memory in one piece | share of the free pages that lies in free, aligned 2 MiB blocks, after a long run. The run goes on until every page in use was replaced about 8 times: right after memory was nearly full and half of it was freed, bitmap and list look the same |
 
 Runs, all from a fixed random seed so that every method gets the same requests:
 
 - single pages only, random lifetimes
 - mixed sizes, 1 to 512 pages, small ones more often
 - mostly short lifetimes with a few pages that are never freed
+
+Three memory maps: two from real starts with 256 MiB and 5 GiB, and one with 253 pieces and small holes between them. The 5 GiB map is cut to its lowest 2.25 GiB of Usable memory, because the list writes to every free page and the container has 3 GB.
+
+A request takes about as long as reading the clock. So the same requests are played in 10 rounds from the same start, the slower half of the rounds is dropped, and each request gets the average of its readings minus the cost of the clock. All of it is done twice, and the difference is printed.
 
 ## Checks
 
@@ -51,3 +55,5 @@ Runs, all from a fixed random seed so that every method gets the same requests:
 - Holes get no bits. One bitmap from address 0 to the last page is simpler, but costs 32 KiB per GiB of hole. Instead there is a table with 32 bytes per range and a search in it for each request.
 - The bookkeeping is placed at the end of the highest range that is large enough. Low memory stays free for devices and for starting other CPUs.
 - One bit per page does not show which pages were handed out together. The bitmap accepts a free of half a range.
+- The list writes to every free page at the start, so all of the memory must be mapped by then. The bitmap touches only its bookkeeping.
+- The link of the list lies in the free page itself. If somebody writes to a free page, it can point anywhere. Before a page is handed out its bit is checked, so a page in use is not handed out again.
