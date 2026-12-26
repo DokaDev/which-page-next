@@ -8,7 +8,7 @@
 set -eu
 accel=${1:-kvm} memory=${2:-256}
 case $accel in
-    kvm) cpu=host limit=30 ;;
+    kvm) cpu=host limit=90 ;;
     tcg) cpu=max limit=120 ;;
     *) echo "usage: tools/boot.sh [kvm|tcg] [MiB]" >&2; exit 2 ;;
 esac

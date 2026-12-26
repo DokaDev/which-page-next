@@ -1,15 +1,53 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Prints the memory map it is handed by the loader of first-light and leaves QEMU.
+//! Runs the methods on the memory map it is handed by the loader of first-light, and leaves QEMU:
+//! first a check of each method, then the measurements of examples/measure.
 #![no_std]
 #![no_main]
 
-mod boot_info;
-mod machine;
+extern crate alloc;
 
-use boot_info::{BootInfo, MemoryRegion};
-use core::fmt::Write;
+#[macro_use]
+mod machine;
+mod boot_info;
+mod check;
+mod heap;
+
+// The files of the measurement on the host: the same requests, and the time is taken the same way.
+#[path = "../../examples/measure/requests.rs"]
+mod requests;
+#[path = "../../examples/measure/rounds.rs"]
+mod rounds;
+#[path = "../../examples/measure/tables.rs"]
+mod tables;
+#[path = "../../examples/measure/timing.rs"]
+mod timing;
+
+use alloc::vec::Vec;
 use core::mem::size_of;
 use core::panic::PanicInfo;
+use core::slice;
+
+use boot_info::{BootInfo, MemoryRegion};
+use check::{Check, check};
+use requests::{RUNS, Run};
+use rounds::{Map, Measure, measure};
+use timing::Clock;
+use which_page_next::DirectMap;
+use which_page_next::bitmap::Bitmap;
+use which_page_next::buddy::Buddy;
+use which_page_next::list::List;
+use which_page_next::memory_map::MemoryMap;
+
+/// One line for each method.
+const METHODS: &[(&str, Check, Measure)] = &[
+    ("bitmap", check::<Bitmap>, measure::<Bitmap>),
+    ("list", check::<List>, measure::<List>),
+    ("buddy", check::<Buddy>, measure::<Buddy>),
+];
+
+/// With more pages than this, the requests of the runs with many small ranges do not fit into the
+/// memory for tables, and only the run with mixed sizes is left.
+const MOST_PAGES: u64 = 256 << 20 >> 12;
 
 const SUCCESS: u32 = 0x10;
 const FAILURE: u32 = 0x11;
@@ -17,9 +55,9 @@ const FAILURE: u32 = 0x11;
 /// The loader enters with the stack as after a call, so an ordinary function can be the entry.
 #[unsafe(no_mangle)]
 extern "C" fn _start(info: *const BootInfo) -> ! {
-    let mut serial = machine::Serial::start();
-    // Writing to the port cannot fail, so the results of writeln are ignored.
-    let _ = writeln!(serial, "\nKERNEL_START");
+    machine::Serial::start();
+    println!("\nKERNEL_START");
+    machine::catch_exceptions();
 
     // SAFETY: the loader passes the mapped, aligned address of BootInfo.
     let magic = unsafe { (*info).magic };
@@ -49,8 +87,7 @@ extern "C" fn _start(info: *const BootInfo) -> ! {
         let address = info.hhdm_offset + info.memmap_addr + index * stride;
         // SAFETY: the loader promises `memmap_count` entries at this distance in the direct map.
         let region = unsafe { &*(address as *const MemoryRegion) };
-        let _ = writeln!(
-            serial,
+        println!(
             "REGION base={:#014x} length={:#014x} kind={} {}",
             region.base,
             region.length,
@@ -61,17 +98,68 @@ extern "C" fn _start(info: *const BootInfo) -> ! {
             usable += region.length;
         }
     }
-    let _ = writeln!(
-        serial,
+    println!(
         "MEMMAP entries={} usable_kib={}",
         info.memmap_count,
         usable / 1024
     );
+
+    let address = info.hhdm_offset + info.memmap_addr;
+    let len = info.memmap_count * stride;
+    // SAFETY: the entries printed above. Nothing writes to them.
+    let bytes = unsafe { slice::from_raw_parts(address as *const u8, len as usize) };
+    let entries = MemoryMap::from_bytes(bytes, stride as usize);
+    let map = Map {
+        name: "kernel",
+        entries: entries.expect("the memory map breaks a rule"),
+    };
+    run(
+        &map,
+        DirectMap {
+            offset: info.hhdm_offset,
+        },
+    );
     machine::exit(SUCCESS)
+}
+
+fn run(map: &Map, memory: DirectMap) {
+    // The name comes first, so that it is there if the method stops the kernel.
+    for (method, check, _) in METHODS {
+        print!("CHECK method={method}");
+        check(map, memory);
+        println!(" ok");
+    }
+
+    let clock = Clock {
+        ticks_per_ns: machine::ticks_per_ns(),
+    };
+    println!("CLOCK ticks_per_us={:.1}", clock.ticks_per_ns * 1000.0);
+    let mut runs = Vec::new();
+    for (name, run) in RUNS {
+        if run == Run::Mixed || map.usable_pages() <= MOST_PAGES {
+            runs.push((name, run));
+        } else {
+            println!("LEFT_OUT run=\"{name}\" more than {MOST_PAGES} pages");
+        }
+    }
+    let work: Vec<_> = runs
+        .iter()
+        .map(|(_, run)| requests::make(*run, map.usable_pages()))
+        .collect();
+    let mut all = Vec::new();
+    for (method, _, measure) in METHODS {
+        print!("TIME method={method}");
+        let begin = timing::begin();
+        all.push((map, *method, measure(map, &work, memory, &clock)));
+        let seconds = clock.nanoseconds(timing::end() - begin) / 1e9;
+        println!(" seconds={seconds:.1}");
+    }
+    println!();
+    tables::print(&runs, &all);
 }
 
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
-    let _ = writeln!(machine::Serial::start(), "PANIC {info}");
+    println!("\nPANIC {info}");
     machine::exit(FAILURE)
 }

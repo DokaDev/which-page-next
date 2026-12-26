@@ -7,6 +7,9 @@ rust-version = "1.101"
 license = "GPL-2.0-or-later"
 publish = false
 
+[dependencies]
+which-page-next = { path = ".." }
+
 # There is no test harness without an operating system.
 [[bin]]
 name = "kernel"
