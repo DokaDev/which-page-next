@@ -3,7 +3,7 @@
 Research notes: how a kernel hands out physical memory in 4 KiB pages and takes it back, x86_64.
 Three methods built and compared: a bitmap, a list of free pages, a buddy system.
 
-2026-12-26: all three are tested and measured on the host. The same in a booted kernel is missing.
+2026-12-26: all three are tested and measured, on the host and in a kernel booted by the loader of [first-light](https://github.com/DokaDev/first-light).
 
 ## Questions
 
@@ -36,6 +36,9 @@ Details and sources: [existing-allocators.md](docs/existing-allocators.md).
 - The list writes to every free page at the start. That takes milliseconds instead of microseconds.
 - A list alone cannot tell whether a freed page was handed out. One bit per page tells. The buddy system needs a second one to notice that half a block is freed.
 - Links in free pages can be overwritten by a write after the free. List and buddy system compare a link with the bits before they use it, so a page in use is not handed out again. Not noticed: a link of the buddy system that is changed to name its own block. The blocks behind it are lost.
+- In the booted kernel each method hands out every page of the map once, the kernel writes to all of them, and takes them back. On the same map the kernel and the host get the same pages, refusals and losses. The times are close too.
+- What decides the time of a free in list and buddy system is how the memory is mapped, because they write into the page. With 2 MiB pages it takes 23 to 47 ns, with 4 KiB pages 77 to 144 ns. The bitmap does not care.
+- Without KVM the firmware puts one border in the memory map 504 KiB higher. That alone changes the share of free 2 MiB blocks at 99 % in use from 48 to 19 % for the buddy system and from 14 to 0 % for the bitmap. Shares of a nearly full memory say little on their own.
 - 94 single mistakes were put into the buddy system, the shared bookkeeping, the bitmap and the list. The first version of the tests missed 8 of them, all in the buddy system: 6 around the links and the heads of the lists, 1 in the bits behind the last word, 1 in the order at the start. Now all 94 are noticed.
 
 What was asked, how it was measured and what was decided on the way: [plan.md](docs/plan.md).
@@ -72,11 +75,25 @@ Without requests:
 | from the memory map to the first page | 12 µs | 7.4 ms | 23 to 33 µs |
 | bookkeeping per GiB | 34 KiB | 34 KiB | 66 KiB |
 
-All tables, also for 256 MiB and for a map with many holes: [measurements.md](docs/measurements.md).
+The same requests in the booted kernel and on the host, both with the map of that kernel (183 MiB usable). Median in ns at 90 % in use, lowest and highest of 4 boots and of 3 runs each on the host:
+
+| | kernel | host, 2 MiB pages | host, 4 KiB pages |
+|---|---:|---:|---:|
+| bitmap, allocate one page | 35 to 36 | 33 | 33 |
+| list, allocate one page | 15 to 17 | 17 | 17 |
+| buddy system, allocate one page | 25 to 26 | 29 to 33 | 29 |
+| bitmap, free one page | 18 to 19 | 19 | 19 |
+| list, free one page | 28 to 32 | 23 to 26 | 77 to 124 |
+| buddy system, free one page | 41 to 47 | 37 to 43 | 104 to 144 |
+| bitmap, allocate mixed sizes | 663 to 683 | 645 to 653 | 638 to 668 |
+| buddy system, allocate mixed sizes | 41 to 43 | 41 to 45 | 41 to 42 |
+
+Tables of one boot: [measurements-kernel.md](docs/measurements-kernel.md). All tables of the host, also for 256 MiB and for a map with many holes: [measurements.md](docs/measurements.md).
 
 ## Open
 
-- Whether the times hold in a kernel, where large pages map all of the memory.
+- The slowest 1 % of the single page requests to the bitmap take 250 ns in the kernel and 160 ns on the host. Not explained.
+- The kernel ran in QEMU, on a machine that is virtual itself. Real hardware was not tried.
 - The buddy system could take the lowest block instead of the one freed last. What that costs, and whether it repairs memory as the bitmap does, was not tried.
 - Linux puts a list of single pages per CPU in front of its buddy system. Not tried, only one CPU was looked at.
 - Real programs do not ask at random. The requests here are made up.
