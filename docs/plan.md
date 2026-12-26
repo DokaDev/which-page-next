@@ -44,6 +44,8 @@ Three memory maps: two from real starts with 256 MiB and 5 GiB, and one with 253
 
 A request takes about as long as reading the clock. So the same requests are played in 10 rounds from the same start, the slower half of the rounds is dropped, and each request gets the average of its readings minus the cost of the clock. All of it is done twice, and the difference is printed.
 
+Only one measurement runs at a time, and no build or virtual machine next to it. Each inner loop starts a cache line, so that the place where the compiler puts it does not count.
+
 ## Checks
 
 - A slow and obvious model, one entry per page, runs beside each method: no page is handed out twice, none from outside the usable ranges, and after freeing everything all pages are there again.

@@ -41,13 +41,13 @@ Details and sources: [existing-allocators.md](docs/existing-allocators.md).
 - Without KVM the firmware puts one border in the memory map 504 KiB higher. With mixed sizes and 99 % in use that alone changes the share of free 2 MiB blocks from 48 to 19 % for the buddy system and from 14 to 0 % for the bitmap. Shares of a nearly full memory say little on their own.
 - 132 single mistakes were put into the code, one at a time: 68 in the buddy system, 31 in the list, 7 in the bitmap, 26 in what they share. The first version of the tests missed 8 of them, all in the buddy system: 6 around the links and the heads of the lists, 1 in the bits behind the last word, 1 in the order at the start. Now all are noticed.
 - The search of the bitmap is a loop of 21 bytes. Where the compiler lays it across two cache lines, the slowest 1 % take 1.8 times as long (2851 instead of 1575 ns on the large map), with the same instructions. Now each inner loop starts a cache line. The option for aligning blocks did not do it: it leaves out blocks that the code before runs into.
-- A first series ran while other measurements were running. Placement was right, but a free with 4 KiB pages came out 2 to 3 times too long. Everything here was measured again with nothing else running next to it.
+- A first series overlapped in part with other measurements. The pages handed out were the same, but the median of a free with 4 KiB pages was 2 to 3 times as long. All times here were taken again, one run after the other.
 
 What was asked, how it was measured and what was decided on the way: [plan.md](docs/plan.md).
 
 ## Measurements
 
-Memory map of a virtual machine with 5 GiB, cut to its lowest 2.25 GiB of usable memory. Times in ns: median / 1 % take longer than. Run on the host, which is a virtual machine itself. Done twice, the medians of the single pages differ by less than 4 ns for allocating, and by up to 40 ns for freeing in list and buddy system.
+Memory map of a virtual machine with 5 GiB, cut to its lowest 2.25 GiB of usable memory. Times in ns: median / 1 % take longer than. Run on the host, which is a virtual machine itself. Between two full runs the medians of the single pages differ by at most 2 ns for allocating and 14 ns for freeing. The slowest 1 % differ by up to 1.4 times in the bitmap and 2.7 times in the other two.
 
 Single pages:
 
