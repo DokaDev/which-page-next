@@ -1,0 +1,199 @@
+{
+  "boot_info": {
+    "magic": {
+      "offset": 0,
+      "size": 8,
+      "value": "0xeea6e7b41e726fd4"
+    },
+    "major": {
+      "offset": 8,
+      "size": 2,
+      "value": "0x0"
+    },
+    "minor": {
+      "offset": 10,
+      "size": 2,
+      "value": "0x1"
+    },
+    "total_size": {
+      "offset": 12,
+      "size": 4,
+      "value": "0xa8"
+    },
+    "flags": {
+      "offset": 16,
+      "size": 8,
+      "value": "0x1"
+    },
+    "hhdm_offset": {
+      "offset": 24,
+      "size": 8,
+      "value": "0x1f1e1d1c1b1a1918"
+    },
+    "memmap_addr": {
+      "offset": 32,
+      "size": 8,
+      "value": "0x2726252423222120"
+    },
+    "memmap_count": {
+      "offset": 40,
+      "size": 8,
+      "value": "0x2f2e2d2c2b2a2928"
+    },
+    "memmap_stride": {
+      "offset": 48,
+      "size": 8,
+      "value": "0x3736353433323130"
+    },
+    "fb_addr": {
+      "offset": 56,
+      "size": 8,
+      "value": "0x3f3e3d3c3b3a3938"
+    },
+    "fb_size": {
+      "offset": 64,
+      "size": 8,
+      "value": "0x4746454443424140"
+    },
+    "fb_width": {
+      "offset": 72,
+      "size": 4,
+      "value": "0x4b4a4948"
+    },
+    "fb_height": {
+      "offset": 76,
+      "size": 4,
+      "value": "0x4f4e4d4c"
+    },
+    "fb_pitch": {
+      "offset": 80,
+      "size": 4,
+      "value": "0x53525150"
+    },
+    "fb_bpp": {
+      "offset": 84,
+      "size": 2,
+      "value": "0x5554"
+    },
+    "reserved0": {
+      "offset": 86,
+      "size": 2,
+      "value": "0x0"
+    },
+    "fb_red_mask": {
+      "offset": 88,
+      "size": 4,
+      "value": "0x5b5a5958"
+    },
+    "fb_green_mask": {
+      "offset": 92,
+      "size": 4,
+      "value": "0x5f5e5d5c"
+    },
+    "fb_blue_mask": {
+      "offset": 96,
+      "size": 4,
+      "value": "0x63626160"
+    },
+    "reserved1": {
+      "offset": 100,
+      "size": 4,
+      "value": "0x0"
+    },
+    "rsdp_addr": {
+      "offset": 104,
+      "size": 8,
+      "value": "0x6f6e6d6c6b6a6968"
+    },
+    "kernel_phys_base": {
+      "offset": 112,
+      "size": 8,
+      "value": "0x7776757473727170"
+    },
+    "kernel_virt_base": {
+      "offset": 120,
+      "size": 8,
+      "value": "0x7f7e7d7c7b7a7978"
+    },
+    "kernel_size": {
+      "offset": 128,
+      "size": 8,
+      "value": "0x8786858483828180"
+    },
+    "efi_system_table": {
+      "offset": 136,
+      "size": 8,
+      "value": "0x8f8e8d8c8b8a8988"
+    },
+    "efi_memmap_addr": {
+      "offset": 144,
+      "size": 8,
+      "value": "0x9796959493929190"
+    },
+    "efi_memmap_size": {
+      "offset": 152,
+      "size": 8,
+      "value": "0x9f9e9d9c9b9a9998"
+    },
+    "efi_desc_size": {
+      "offset": 160,
+      "size": 4,
+      "value": "0xa3a2a1a0"
+    },
+    "efi_desc_version": {
+      "offset": 164,
+      "size": 4,
+      "value": "0xa7a6a5a4"
+    }
+  },
+  "memory_regions": {
+    "count": 2,
+    "stride": 32,
+    "entries": [
+      {
+        "base": {
+          "offset": 0,
+          "size": 8,
+          "value": "0x4746454443424140"
+        },
+        "length": {
+          "offset": 8,
+          "size": 8,
+          "value": "0x4f4e4d4c4b4a4948"
+        },
+        "kind": {
+          "offset": 16,
+          "size": 4,
+          "value": "0x1"
+        },
+        "reserved": {
+          "offset": 20,
+          "size": 4,
+          "value": "0x0"
+        }
+      },
+      {
+        "base": {
+          "offset": 0,
+          "size": 8,
+          "value": "0x8786858483828180"
+        },
+        "length": {
+          "offset": 8,
+          "size": 8,
+          "value": "0x8f8e8d8c8b8a8988"
+        },
+        "kind": {
+          "offset": 16,
+          "size": 4,
+          "value": "0x7"
+        },
+        "reserved": {
+          "offset": 20,
+          "size": 4,
+          "value": "0x0"
+        }
+      }
+    ]
+  }
+}
