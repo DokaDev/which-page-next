@@ -37,24 +37,26 @@ Details and sources: [existing-allocators.md](docs/existing-allocators.md).
 - A list alone cannot tell whether a freed page was handed out. One bit per page tells. The buddy system needs a second one to notice that half a block is freed.
 - Links in free pages can be overwritten by a write after the free. List and buddy system compare a link with the bits before they use it, so a page in use is not handed out again. Not noticed: a link of the buddy system that is changed to name its own block. The blocks behind it are lost.
 - In the booted kernel each method hands out every page of the map once, the kernel writes to all of them, and takes them back. On the same map the kernel and the host get the same pages, refusals and losses. The times are close too.
-- What decides the time of a free in list and buddy system is how the memory is mapped, because they write into the page. With 90 % in use a free takes 23 to 47 ns with 2 MiB pages and 77 to 144 ns with 4 KiB pages. The bitmap does not care.
+- List and buddy system write into the page that is freed, so it matters how the memory is mapped. With 4 KiB pages instead of 2 MiB the median of a free grows by about 10 ns, and the slowest 1 % take 2 to 4 times as long (90 % in use). The bitmap does not care.
 - Without KVM the firmware puts one border in the memory map 504 KiB higher. With mixed sizes and 99 % in use that alone changes the share of free 2 MiB blocks from 48 to 19 % for the buddy system and from 14 to 0 % for the bitmap. Shares of a nearly full memory say little on their own.
-- 94 single mistakes were put into the buddy system, the shared bookkeeping, the bitmap and the list. The first version of the tests missed 8 of them, all in the buddy system: 6 around the links and the heads of the lists, 1 in the bits behind the last word, 1 in the order at the start. Now all 94 are noticed.
+- 132 single mistakes were put into the code, one at a time: 68 in the buddy system, 31 in the list, 7 in the bitmap, 26 in what they share. The first version of the tests missed 8 of them, all in the buddy system: 6 around the links and the heads of the lists, 1 in the bits behind the last word, 1 in the order at the start. Now all are noticed.
+- The search of the bitmap is a loop of 21 bytes. Where the compiler lays it across two cache lines, the slowest 1 % take 1.8 times as long (2851 instead of 1575 ns on the large map), with the same instructions. Now each inner loop starts a cache line. The option for aligning blocks did not do it: it leaves out blocks that the code before runs into.
+- A first series ran while other measurements were running. Placement was right, but a free with 4 KiB pages came out 2 to 3 times too long. Everything here was measured again with nothing else running next to it.
 
 What was asked, how it was measured and what was decided on the way: [plan.md](docs/plan.md).
 
 ## Measurements
 
-Memory map of a virtual machine with 5 GiB, cut to its lowest 2.25 GiB of usable memory. Times in ns: median / 1 % take longer than. Run on the host, in a virtual machine with other work on it. The same measurement done twice differs by up to 20 ns in the medians of the single pages.
+Memory map of a virtual machine with 5 GiB, cut to its lowest 2.25 GiB of usable memory. Times in ns: median / 1 % take longer than. Run on the host, which is a virtual machine itself. Done twice, the medians of the single pages differ by less than 4 ns for allocating, and by up to 40 ns for freeing in list and buddy system.
 
 Single pages:
 
 | | bitmap | list | buddy system |
 |---|---:|---:|---:|
-| allocate, 50 % in use | 59 / 973 | 17 / 29 | 29 / 46 |
-| allocate, 99 % in use | 91 / 1645 | 17 / 111 | 29 / 144 |
-| free, 50 % in use | 19 / 23 | 41 / 208 | 60 / 229 |
-| free, 99 % in use | 19 / 26 | 117 / 351 | 127 / 356 |
+| allocate, 50 % in use | 60 / 928 | 17 / 54 | 29 / 39 |
+| allocate, 99 % in use | 91 / 1630 | 17 / 121 | 29 / 120 |
+| free, 50 % in use | 19 / 23 | 37 / 198 | 58 / 215 |
+| free, 99 % in use | 19 / 25 | 91 / 287 | 116 / 326 |
 | free pages in free 2 MiB blocks: 99 % in use, then 50 % | 3.5 % | 3.5 % | 3.6 % |
 | the same after every page in use was replaced about 8 times | 93.4 % | 3.5 % | 3.6 % |
 
@@ -62,9 +64,9 @@ Mixed sizes, 1 to 512 pages, small ones more often. The list serves none of them
 
 | | bitmap | buddy system |
 |---|---:|---:|
-| allocate, 50 % in use | 2657 / 10775 | 47 / 119 |
-| allocate, 99 % in use | 6092 / 20894 | 43 / 175 |
-| free, 50 % in use | 26 / 54 | 65 / 228 |
+| allocate, 50 % in use | 2583 / 10648 | 46 / 99 |
+| allocate, 99 % in use | 5958 / 20274 | 42 / 157 |
+| free, 50 % in use | 25 / 51 | 60 / 147 |
 | refused, 99 % in use | 336 of 12800 | 899 of 12800 |
 | pages in use that nobody asked for, 50 % in use | 0 | 17 % |
 
@@ -72,27 +74,27 @@ Without requests:
 
 | | bitmap | list | buddy system |
 |---|---:|---:|---:|
-| from the memory map to the first page | 12 µs | 7.4 ms | 23 to 33 µs |
+| from the memory map to the first page | 12 µs | 7.8 ms | 21 to 34 µs |
 | bookkeeping per GiB | 34 KiB | 34 KiB | 66 KiB |
 
-The same requests in the booted kernel and on the host, both with the map of that kernel (183 MiB usable). Median in ns at 90 % in use, lowest and highest of 4 boots and of 3 runs each on the host:
+The same requests in the booted kernel and on the host, both with the map of that kernel (183 MiB usable). Median / 1 % take longer than, in ns at 90 % in use, lowest and highest of 3 runs each:
 
 | | kernel | host, 2 MiB pages | host, 4 KiB pages |
 |---|---:|---:|---:|
-| bitmap, allocate one page | 35 to 36 | 33 | 33 |
-| list, allocate one page | 15 to 17 | 17 | 17 |
-| buddy system, allocate one page | 25 to 26 | 29 to 33 | 29 |
-| bitmap, free one page | 18 to 19 | 19 | 19 |
-| list, free one page | 28 to 32 | 23 to 26 | 77 to 124 |
-| buddy system, free one page | 41 to 47 | 37 to 43 | 104 to 144 |
-| bitmap, allocate mixed sizes | 663 to 683 | 645 to 653 | 638 to 668 |
-| buddy system, allocate mixed sizes | 41 to 43 | 41 to 45 | 41 to 42 |
+| bitmap, allocate one page | 37 / 246 to 249 | 33 to 34 / 149 to 158 | 33 to 35 / 155 to 184 |
+| list, allocate one page | 15 to 17 / 35 to 112 | 17 / 49 to 89 | 17 / 57 to 110 |
+| buddy system, allocate one page | 25 to 26 / 76 to 100 | 29 / 67 to 127 | 29 / 58 to 147 |
+| bitmap, free one page | 17 / 21 to 23 | 19 / 21 to 25 | 19 to 20 / 22 to 26 |
+| list, free one page | 29 to 33 / 47 to 132 | 29 to 31 / 55 to 64 | 38 to 49 / 169 to 269 |
+| buddy system, free one page | 42 to 43 / 77 to 123 | 40 to 44 / 103 to 171 | 50 to 56 / 212 to 298 |
+| bitmap, allocate mixed sizes | 674 to 721 / 2479 to 2719 | 641 to 655 / 2179 to 2289 | 634 to 637 / 2152 to 2153 |
+| buddy system, allocate mixed sizes | 43 to 44 / 146 to 156 | 41 to 43 / 134 to 157 | 41 to 44 / 190 to 258 |
 
 Tables of one boot: [measurements-kernel.md](docs/measurements-kernel.md). All tables of the host, also for 256 MiB and for a map with many holes: [measurements.md](docs/measurements.md).
 
 ## Open
 
-- The slowest 1 % of the single page requests to the bitmap take 250 ns in the kernel and 160 ns on the host. Not explained.
+- The slowest 1 % of the single page requests to the bitmap take about 250 ns in the kernel and 150 ns on the host. The loop has the same instructions and starts a cache line in both. Not explained.
 - The kernel ran in QEMU, on a machine that is virtual itself. Real hardware was not tried.
 - The buddy system could take the lowest block instead of the one freed last. What that costs, and whether it repairs memory as the bitmap does, was not tried.
 - Linux puts a list of single pages per CPU in front of its buddy system. Not tried, only one CPU was looked at.
