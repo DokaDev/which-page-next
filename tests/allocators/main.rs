@@ -2,6 +2,7 @@
 
 mod arena;
 mod bitmap;
+mod list;
 mod maps;
 mod memory_map;
 mod model;
@@ -11,6 +12,7 @@ mod wrong;
 
 use which_page_next::PageAllocator;
 use which_page_next::bitmap::Bitmap;
+use which_page_next::list::List;
 
 use model::Promise;
 
@@ -26,4 +28,9 @@ fn on_every_map<A: PageAllocator>(promise: Promise) {
 #[test]
 fn bitmap_agrees_with_the_model() {
     on_every_map::<Bitmap>(|count, align| Some((count, align)));
+}
+
+#[test]
+fn list_agrees_with_the_model() {
+    on_every_map::<List>(|count, align| ((count, align) == (1, 1)).then_some((1, 1)));
 }

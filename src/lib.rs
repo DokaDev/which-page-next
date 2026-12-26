@@ -4,6 +4,7 @@
 
 pub mod bitmap;
 mod bookkeeping;
+pub mod list;
 pub mod memory_map;
 
 use memory_map::MemoryMap;

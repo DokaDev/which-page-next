@@ -302,7 +302,13 @@ impl<A: PageAllocator> Model<A> {
                 let limit = 1 << self.rng.below(10);
                 let count = 1 + self.rng.below(limit);
                 let align = 1 << (self.rng.below(2) * self.rng.below(10));
-                self.request(count, align)
+                self.request(count, align)?;
+                if (self.promise)(count, align).is_none() {
+                    // Most requests are refused by a method for single pages. Without this one,
+                    // almost no pages would be handed out during the random steps.
+                    self.request(1, 1)?;
+                }
+                Ok(())
             }
             _ => self.free_one(),
         }
