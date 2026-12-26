@@ -13,9 +13,10 @@ check:
 test:
 	./dev cargo test
 
-# Takes 2.7 GB of memory and about a minute.
+# Takes 2.7 GB of memory and about a minute. Each inner loop starts a cache line: the search of the
+# bitmap takes up to 1.8 times as long where the compiler happens to lay it across two of them.
 measure:
-	./dev cargo run --release --example measure
+	./dev sh -c 'RUSTFLAGS="-Cllvm-args=-x86-experimental-pref-innermost-loop-alignment=6" cargo run --release --example measure'
 
 # In QEMU with the loader of first-light. Needs /dev/kvm.
 boot:

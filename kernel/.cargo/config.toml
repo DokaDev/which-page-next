@@ -2,6 +2,11 @@
 [build]
 target = "x86_64-unknown-none"
 
-# The target makes a static PIE by default. The loader takes ET_EXEC only.
+# The target makes a static PIE by default. The loader takes ET_EXEC only. With the last
+# flag each inner loop starts a cache line, as in `make measure`.
 [target.x86_64-unknown-none]
-rustflags = ["-Crelocation-model=static", "-Clink-arg=-Tlink.ld"]
+rustflags = [
+    "-Crelocation-model=static",
+    "-Clink-arg=-Tlink.ld",
+    "-Cllvm-args=-x86-experimental-pref-innermost-loop-alignment=6",
+]
