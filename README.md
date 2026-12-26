@@ -26,7 +26,7 @@ Details and sources: [existing-allocators.md](docs/existing-allocators.md).
 
 ## From trying
 
-- Mixed sizes decide it. For 1 to 512 pages in a row the bitmap looks at every free piece from the lowest one on and takes microseconds. The buddy system takes less than 50 ns, because a list for each size names a block that fits.
+- Mixed sizes decide it. For 1 to 512 pages in a row the bitmap looks at every free piece from the lowest one on and takes microseconds. The buddy system takes about 50 ns, because a list for each size names a block that fits.
 - The buddy system pays with rounding. One page in six that is in use was not asked for, and close to full it refuses more requests than the bitmap.
 - For single pages the list is the fastest and the simplest. It cannot serve anything else.
 - Only the lowest-first order of the bitmap repairs memory after it was nearly full. With half of it freed again, 3 to 4 % of the free pages lie in free 2 MiB blocks for all three. After every page in use was replaced about 8 more times it is 93 % for the bitmap and still 4 % for the other two: they hand out again what was freed last, or what fits best, so the pages in use stay where they are.
