@@ -3,7 +3,7 @@
 Research notes: how a kernel hands out physical memory in 4 KiB pages and takes it back, x86_64.
 Three methods are to be built and compared: a bitmap, a list of free pages, a buddy system.
 
-2026-12-26: the bitmap works in tests. List, buddy system and measurements are missing.
+2026-12-26: bitmap and list are tested and measured, the results are not written up yet. The buddy system is missing.
 
 ## Questions
 
@@ -27,6 +27,10 @@ Details and sources: [existing-allocators.md](docs/existing-allocators.md).
 ## To try
 
 What is asked, the limits, and how it is measured: [plan.md](docs/plan.md).
+
+## To repeat
+
+Needs podman and make. `make check` runs the tests, `make measure` prints the tables, `make boot` starts the kernel in QEMU.
 
 ## Open
 
