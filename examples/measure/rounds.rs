@@ -6,8 +6,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::hint::black_box;
 
-use which_page_next::memory_map::{MemoryMap, MemoryRegion, RegionKind};
-use which_page_next::{AllocError, DirectMap, PageAllocator, PageRange};
+use page_allocators::memory_map::{MemoryMap, MemoryRegion, RegionKind};
+use page_allocators::{AllocError, DirectMap, PageAllocator, PageRange};
 
 use crate::requests::{Request, Work};
 use crate::timing::{Clock, Readings, begin, end};

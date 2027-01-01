@@ -11,10 +11,10 @@ mod rng;
 mod shapes;
 mod wrong;
 
-use which_page_next::PageAllocator;
-use which_page_next::bitmap::Bitmap;
-use which_page_next::buddy::Buddy;
-use which_page_next::list::List;
+use page_allocators::PageAllocator;
+use page_allocators::bitmap::Bitmap;
+use page_allocators::buddy::Buddy;
+use page_allocators::list::List;
 
 use model::Promise;
 

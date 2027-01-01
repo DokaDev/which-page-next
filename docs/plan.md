@@ -2,7 +2,7 @@
 
 ## Input
 
-The memory map of [first-light](https://github.com/DokaDev/first-light/blob/main/docs/boot-info.md#3-memoryregion-24-bytes-8-byte-aligned): sorted ranges, 4 KiB aligned, not overlapping, each with a kind. Only the kind Usable is handed out at first.
+The memory map of [uefi-elf-loader](https://github.com/DokaDev/uefi-elf-loader/blob/main/docs/boot-info.md#3-memoryregion-24-bytes-8-byte-aligned): sorted ranges, 4 KiB aligned, not overlapping, each with a kind. Only the kind Usable is handed out at first.
 
 - Page 0 is never handed out. Address 0 is needed as "nothing".
 - Memory has holes. A 5 GiB machine in QEMU reports about 30 ranges.
@@ -50,7 +50,7 @@ Only one measurement runs at a time, and no build or virtual machine next to it.
 
 - A slow and obvious model, one entry per page, runs beside each method: no page is handed out twice, none from outside the usable ranges, and after freeing everything all pages are there again.
 - Mistakes are put in on purpose, one at a time, to see whether the checks notice.
-- At the end the same code runs in a kernel started by the loader of first-light, on the memory map of that machine. `tools/boot.sh` boots it. The map depends on the size of the kernel file, so the methods are compared inside one and the same file.
+- At the end the same code runs in a kernel started by the loader of uefi-elf-loader, on the memory map of that machine. `tools/boot.sh` boots it. The map depends on the size of the kernel file, so the methods are compared inside one and the same file.
 
 ## Decided while building
 

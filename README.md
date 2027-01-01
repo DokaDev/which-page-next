@@ -1,9 +1,9 @@
-# which-page-next
+# page-allocators
 
 Research notes: how a kernel hands out physical memory in 4 KiB pages and takes it back, x86_64.
 Three methods built and compared: a bitmap, a list of free pages, a buddy system.
 
-2026-12-26: all three are tested and measured, on the host and in a kernel booted by the loader of [first-light](https://github.com/DokaDev/first-light).
+2026-12-26: all three are tested and measured, on the host and in a kernel booted by the loader of [uefi-elf-loader](https://github.com/DokaDev/uefi-elf-loader).
 
 ## Questions
 

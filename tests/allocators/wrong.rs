@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Allocators with one mistake each. The model has to find it.
 
-use which_page_next::bitmap::Bitmap;
-use which_page_next::memory_map::MemoryMap;
-use which_page_next::{
+use page_allocators::bitmap::Bitmap;
+use page_allocators::memory_map::MemoryMap;
+use page_allocators::{
     AddError, AllocError, DirectMap, FreeError, PageAllocator, PageRange, StartError,
 };
 

@@ -2,8 +2,8 @@
 //! A slow model with one entry per page. It runs beside an allocator and complains when the
 //! allocator does something the model does not allow.
 
-use which_page_next::memory_map::MemoryMap;
-use which_page_next::{AllocError, PageAllocator, PageRange};
+use page_allocators::memory_map::MemoryMap;
+use page_allocators::{AllocError, PageAllocator, PageRange};
 
 use crate::arena::Arena;
 use crate::maps::{ACPI, ALL_PAGES, BOOTLOADER, Entry, STRIDE, USABLE, encode};

@@ -3,8 +3,8 @@
 
 use std::alloc::{Layout, alloc, handle_alloc_error};
 
-use which_page_next::memory_map::{MemoryMap, MemoryRegion};
-use which_page_next::{DirectMap, PAGE_SIZE};
+use page_allocators::memory_map::{MemoryMap, MemoryRegion};
+use page_allocators::{DirectMap, PAGE_SIZE};
 
 use crate::rounds::Map;
 

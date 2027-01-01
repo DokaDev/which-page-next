@@ -2,9 +2,9 @@
 //! The bitmap behind the limits of the other two methods. Shows that the trait and the model
 //! accept a method that serves only single pages and one that rounds up.
 
-use which_page_next::bitmap::Bitmap;
-use which_page_next::memory_map::MemoryMap;
-use which_page_next::{
+use page_allocators::bitmap::Bitmap;
+use page_allocators::memory_map::MemoryMap;
+use page_allocators::{
     AddError, AllocError, DirectMap, FreeError, PageAllocator, PageRange, StartError,
 };
 

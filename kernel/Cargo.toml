@@ -8,7 +8,7 @@ license = "GPL-2.0-or-later"
 publish = false
 
 [dependencies]
-which-page-next = { path = ".." }
+page-allocators = { path = ".." }
 
 # There is no test harness without an operating system.
 [[bin]]

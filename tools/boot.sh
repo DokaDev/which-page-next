@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Build the kernel, start it in QEMU with the loader of first-light, print the serial output:
+# Build the kernel, start it in QEMU with the loader of uefi-elf-loader, print the serial output:
 #   tools/boot.sh [kvm|tcg] [MiB]
-# Runs on the host. Takes first-light from the directory beside this one, or from GitHub if there
+# Runs on the host. Takes uefi-elf-loader from the directory beside this one, or from GitHub if there
 # is none; the clone goes to build/.
 # Exit status 0 only if the kernel reported success.
 set -eu
@@ -12,15 +12,15 @@ case $accel in
     tcg) cpu=max limit=120 ;;
     *) echo "usage: tools/boot.sh [kvm|tcg] [MiB]" >&2; exit 2 ;;
 esac
-commit=f15cbd218865d157139d378200f7f2d56c23647e
+commit=4ab9699d8d7c497251a4531d7e347cefcc15d7aa
 root=$(cd "$(dirname "$0")/.." && pwd)
-clone=$root/build/first-light
+clone=$root/build/uefi-elf-loader
 
 if [ "$(git -C "$clone" rev-parse HEAD 2>/dev/null)" != "$commit" ]; then
     rm -rf "$clone" "$clone.new"
     mkdir -p "$root/build"
-    source=$root/../first-light
-    [ -d "$source/.git" ] || source=https://github.com/DokaDev/first-light.git
+    source=$root/../uefi-elf-loader
+    [ -d "$source/.git" ] || source=https://github.com/DokaDev/uefi-elf-loader.git
     # No hard links: the container relabels every file it is given.
     git clone --quiet --no-hardlinks "$source" "$clone.new"
     git -C "$clone.new" checkout --quiet --detach "$commit"
@@ -34,7 +34,7 @@ cd "$clone"
 ./dev sh -c 'zig build loader &&
     tools/mkimage.sh build/kernel.img zig-out/bin/BOOTX64.efi build/kernel.elf'
 
-# The same virtual machine as in tests/machine.py of first-light, so that the maps can be compared.
+# The same virtual machine as in tests/machine.py of uefi-elf-loader, so that the maps can be compared.
 status=0
 # shellcheck disable=SC2016
 ./dev sh -c 'cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/vars.fd

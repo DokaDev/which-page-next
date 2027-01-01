@@ -6,9 +6,9 @@ version = 4
 name = "kernel"
 version = "0.1.0"
 dependencies = [
- "which-page-next",
+ "page-allocators",
 ]
 
 [[package]]
-name = "which-page-next"
+name = "page-allocators"
 version = "0.1.0"

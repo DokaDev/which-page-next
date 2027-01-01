@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! The memory map of the first-light boot info format, version 0.1, section 3.
+//! The memory map of the uefi-elf-loader boot info format, version 0.1, section 3.
 
 use crate::{PAGE_SIZE, PageRange};
 

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! What the bitmap promises beyond the trait.
 
-use which_page_next::bitmap::Bitmap;
-use which_page_next::memory_map::MemoryMap;
-use which_page_next::{AllocError, PageAllocator, PageRange};
+use page_allocators::bitmap::Bitmap;
+use page_allocators::memory_map::MemoryMap;
+use page_allocators::{AllocError, PageAllocator, PageRange};
 
 use crate::arena::Arena;
 use crate::maps::{ALL_PAGES, Entry, STRIDE, USABLE, encode, entry};

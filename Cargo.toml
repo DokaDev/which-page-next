@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 [package]
-name = "which-page-next"
+name = "page-allocators"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.101"

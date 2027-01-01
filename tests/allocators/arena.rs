@@ -3,7 +3,7 @@
 
 use std::alloc::{Layout, alloc, dealloc, handle_alloc_error};
 
-use which_page_next::DirectMap;
+use page_allocators::DirectMap;
 
 use crate::maps::ALL_PAGES;
 

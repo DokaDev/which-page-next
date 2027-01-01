@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Runs the methods on the memory map it is handed by the loader of first-light, and leaves QEMU:
+//! Runs the methods on the memory map it is handed by the loader of uefi-elf-loader, and leaves QEMU:
 //! first a check of each method, then the measurements of examples/measure.
 #![no_std]
 #![no_main]
@@ -29,14 +29,14 @@ use core::slice;
 
 use boot_info::{BootInfo, MemoryRegion};
 use check::{Check, check};
+use page_allocators::DirectMap;
+use page_allocators::bitmap::Bitmap;
+use page_allocators::buddy::Buddy;
+use page_allocators::list::List;
+use page_allocators::memory_map::MemoryMap;
 use requests::{RUNS, Run};
 use rounds::{Map, Measure, measure};
 use timing::Clock;
-use which_page_next::DirectMap;
-use which_page_next::bitmap::Bitmap;
-use which_page_next::buddy::Buddy;
-use which_page_next::list::List;
-use which_page_next::memory_map::MemoryMap;
 
 /// One line for each method.
 const METHODS: &[(&str, Check, Measure)] = &[

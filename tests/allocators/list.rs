@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! What the list promises beyond the trait.
 
-use which_page_next::list::List;
-use which_page_next::memory_map::MemoryMap;
-use which_page_next::{AllocError, FreeError, PageAllocator, PageRange};
+use page_allocators::list::List;
+use page_allocators::memory_map::MemoryMap;
+use page_allocators::{AllocError, FreeError, PageAllocator, PageRange};
 
 use crate::arena::Arena;
 use crate::maps::{ALL_PAGES, BOOTLOADER, Entry, STRIDE, USABLE, encode, entry};

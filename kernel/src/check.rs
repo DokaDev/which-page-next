@@ -5,8 +5,8 @@
 use alloc::vec::Vec;
 use core::slice;
 
-use which_page_next::memory_map::MemoryRegion;
-use which_page_next::{AllocError, DirectMap, PAGE_SIZE, PageAllocator};
+use page_allocators::memory_map::MemoryRegion;
+use page_allocators::{AllocError, DirectMap, PAGE_SIZE, PageAllocator};
 
 use crate::rounds::{Map, Record, start};
 

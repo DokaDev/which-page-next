@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use which_page_next::buddy::Buddy;
-use which_page_next::memory_map::MemoryMap;
-use which_page_next::{AllocError, FreeError, PageAllocator, PageRange};
+use page_allocators::buddy::Buddy;
+use page_allocators::memory_map::MemoryMap;
+use page_allocators::{AllocError, FreeError, PageAllocator, PageRange};
 
 use crate::arena::Arena;
 use crate::maps::{self, BOOTLOADER, Entry, STRIDE, USABLE, encode, entry};

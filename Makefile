@@ -18,7 +18,7 @@ test:
 measure:
 	./dev sh -c 'RUSTFLAGS="-Cllvm-args=-x86-experimental-pref-innermost-loop-alignment=6" cargo run --release --example measure'
 
-# In QEMU with the loader of first-light. Needs /dev/kvm.
+# In QEMU with the loader of uefi-elf-loader. Needs /dev/kvm.
 boot:
 	tools/boot.sh kvm 256
 

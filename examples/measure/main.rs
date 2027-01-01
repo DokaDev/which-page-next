@@ -13,12 +13,12 @@ mod timing;
 
 use std::time::{Duration, Instant};
 
+use page_allocators::bitmap::Bitmap;
+use page_allocators::buddy::Buddy;
+use page_allocators::list::List;
 use requests::RUNS;
 use rounds::{Measure, measure};
 use timing::Clock;
-use which_page_next::bitmap::Bitmap;
-use which_page_next::buddy::Buddy;
-use which_page_next::list::List;
 
 /// One line for each method.
 const METHODS: &[(&str, Measure)] = &[

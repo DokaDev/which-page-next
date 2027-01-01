@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-//! Reading the memory map, with the sample bytes of first-light in `tests/data`.
+//! Reading the memory map, with the sample bytes of uefi-elf-loader in `tests/data`.
 
-use which_page_next::memory_map::{MapError, MemoryMap, MemoryRegion, RegionKind};
+use page_allocators::memory_map::{MapError, MemoryMap, MemoryRegion, RegionKind};
 
 use crate::maps::{ALL_PAGES, STRIDE, USABLE, encode, entry};
 

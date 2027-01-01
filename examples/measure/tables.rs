@@ -5,7 +5,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use alloc::{format, vec};
 
-use which_page_next::PAGE_SIZE;
+use page_allocators::PAGE_SIZE;
 
 use crate::requests::{LEVELS, Run};
 use crate::rounds::{Level, Map, Results, Times, average};
